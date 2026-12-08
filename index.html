@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pulse · Music Player</title>
+<meta name="description" content="Pulse is a fast, installable music player. Play, pause, skip, shuffle and repeat.">
+<meta name="theme-color" content="#0b0b12">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pulse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.dataset.theme=t;
+document.querySelector('meta[name=theme-color]').content=t==='light'?'#f5f5fb':'#0b0b12'})();
+</script>
+<style>
+:root{color-scheme:dark;--bg:#0b0b12;--fg:#f4f4fb;--mut:#a3a3bd;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--hue:265}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f5fb;--fg:#14142b;--mut:#55557a;--card:rgba(255,255,255,.78);--line:rgba(20,20,43,.16)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+background:radial-gradient(900px 600px at 15% -10%,hsl(var(--hue) 80% 50%/.35),transparent),radial-gradient(700px 500px at 100% 100%,hsl(calc(var(--hue) + 60) 80% 55%/.25),transparent),var(--bg);
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--bg);padding:8px 12px;z-index:9}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:20px}
+@media(min-width:820px){main{grid-template-columns:420px 1fr;padding:32px 24px;align-items:start}header{grid-column:1/-1}}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:1.4rem;letter-spacing:-.03em;margin:0}
+.tools{display:flex;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:20px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.cover{aspect-ratio:1;border-radius:24px;display:grid;place-items:center;position:relative;overflow:hidden;
+background:conic-gradient(from 200deg,hsl(var(--hue) 85% 55%),hsl(calc(var(--hue) + 70) 85% 60%),hsl(var(--hue) 85% 40%),hsl(var(--hue) 85% 55%));
+box-shadow:0 30px 60px -24px hsl(var(--hue) 90% 50%/.6)}
+.disc{width:78%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(circle,#0e0e14 0 2px,#1d1d27 3px 5px);animation:spin 9s linear infinite;animation-play-state:paused}
+.disc::after{content:"";width:30%;aspect-ratio:1;border-radius:50%;background:hsl(var(--hue) 85% 60%);box-shadow:0 0 0 6px #0e0e14}
+.playing .disc{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+.eq{position:absolute;left:14px;bottom:14px;display:flex;gap:3px;align-items:flex-end;height:22px}
+.eq i{width:4px;height:4px;border-radius:2px;background:#fff;opacity:.9}
+.playing .eq i{animation:eq .9s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:.2s!important}.eq i:nth-child(3){animation-delay:.45s!important}.eq i:nth-child(4){animation-delay:.1s!important}
+@keyframes eq{to{height:22px}}
+h1.t{font-size:1.6rem;line-height:1.2;margin:18px 0 2px;letter-spacing:-.02em}
+.a{margin:0;color:var(--mut)}
+input[type=range]{width:100%;height:44px;accent-color:hsl(var(--hue) 85% 62%);background:none;cursor:pointer}
+.times{display:flex;justify-content:space-between;color:var(--mut);font-size:.85rem;font-variant-numeric:tabular-nums;margin-top:-8px}
+.ctl{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ib{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center;position:relative;transition:transform .15s}
+.ib:active{transform:scale(.92)}
+.ib[aria-pressed=true]{background:hsl(var(--hue) 85% 62%);color:#0b0b12}
+.ib[data-badge]::after{content:attr(data-badge);position:absolute;right:6px;bottom:4px;font-size:.65rem;font-weight:800}
+.big{width:72px;height:72px;background:hsl(var(--hue) 85% 62%);color:#0b0b12;box-shadow:0 12px 30px -8px hsl(var(--hue) 90% 50%/.7)}
+svg{width:24px;height:24px;fill:currentColor}.big svg{width:34px;height:34px}
+.vol{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--mut)}
+.txt{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:10px 16px;min-height:44px}
+h2{margin:0 0 8px;font-size:1.1rem}
+ol{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px;border:0;border-radius:16px;background:none;text-align:left}
+.row:hover{background:var(--card)}
+.row[aria-current=true]{background:hsl(var(--hue) 85% 62%/.2)}
+.sw{width:48px;height:48px;border-radius:12px;flex:none}
+.row b{display:block;line-height:1.3}.row span.s{color:var(--mut);font-size:.88rem}
+:focus-visible{outline:3px solid hsl(var(--hue) 90% 62%);outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,150%);background:#1c1c28;color:#fff;padding:12px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;transition:transform .3s;z-index:10;max-width:92vw}
+#toast.show{transform:translate(-50%,0)}#toast button{background:#fff;color:#111;border:0;border-radius:8px;padding:8px 12px;min-height:36px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.tools,.ctl,.vol,input{display:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#player">Skip to player</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></symbol>
+<symbol id="i-shuf" viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.100 3.100L14.5 20H20v-5.500l-2 2z"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.500 3A4.500 4.500 0 0 0 14 7.970v8.050c1.500-.7 2.500-2.200 2.500-4.020z"/></symbol>
+<symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z"/></symbol>
+</defs></svg>
+<main>
+<header>
+<p class="brand">Pulse</p>
+<div class="tools">
+<button class="txt" id="install" hidden>Install app</button>
+<button class="ib" id="theme" aria-label="Switch light or dark theme"><svg><use href="#i-theme"/></svg></button>
+</div>
+</header>
+<section class="card" id="player" aria-label="Music player">
+<div class="cover" aria-hidden="true"><div class="disc"></div><div class="eq"><i></i><i></i><i></i><i></i></div></div>
+<h1 class="t" id="title">Loading…</h1>
+<p class="a" id="artist">&nbsp;</p>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek" aria-valuetext="0:00">
+<div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+<div class="ctl">
+<button class="ib" id="shuf" aria-label="Shuffle" aria-pressed="false"><svg><use href="#i-shuf"/></svg></button>
+<button class="ib" id="prev" aria-label="Previous song"><svg><use href="#i-prev"/></svg></button>
+<button class="ib big" id="pp" aria-label="Play"><svg><use id="ppi" href="#i-play"/></svg></button>
+<button class="ib" id="next" aria-label="Next song"><svg><use href="#i-next"/></svg></button>
+<button class="ib" id="rep" aria-label="Repeat off" aria-pressed="false"><svg><use href="#i-rep"/></svg></button>
+</div>
+<div class="vol"><svg><use href="#i-vol"/></svg><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+</section>
+<section class="card" aria-labelledby="pl"><h2 id="pl">Playlist</h2><ol id="list"></ol></section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const $=s=>document.querySelector(s),a=new Audio();a.preload='metadata';
+let tracks=[],i=0,shuffle=false,rep=0,tt,dp;
+const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+function toast(m,fn){const t=$('#toast');t.textContent=m;if(fn){const b=document.createElement('button');b.textContent='Refresh';b.onclick=fn;t.append(b)}
+t.classList.add('show');clearTimeout(tt);if(!fn)tt=setTimeout(()=>t.classList.remove('show'),3500)}
+async function play(){try{await a.play()}catch(e){toast('Tap play to start')}}
+function load(n,go){i=n;const t=tracks[i];a.src=t.src;document.documentElement.style.setProperty('--hue',t.hue);
+$('#title').textContent=t.title;$('#artist').textContent=t.artist;document.title=t.title+' · Pulse';
+document.querySelectorAll('.row').forEach((r,k)=>r.setAttribute('aria-current',k===i));
+if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:'Pulse',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
+if(go)play()}
+function next(auto){if(!tracks.length)return;let n;
+if(shuffle&&tracks.length>1){do n=Math.floor(Math.random()*tracks.length);while(n===i)}
+else{n=(i+1)%tracks.length;if(auto&&rep===0&&n===0){load(0,false);return}}load(n,true)}
+function prev(){if(a.currentTime>3){a.currentTime=0}else load((i-1+tracks.length)%tracks.length,true)}
+const toggle=()=>a.paused?play():a.pause();
+$('#pp').onclick=toggle;$('#next').onclick=()=>next(false);$('#prev').onclick=prev;
+$('#shuf').onclick=e=>{shuffle=!shuffle;e.currentTarget.setAttribute('aria-pressed',shuffle)};
+$('#rep').onclick=e=>{rep=(rep+1)%3;const b=e.currentTarget;b.setAttribute('aria-pressed',rep>0);
+b.setAttribute('aria-label',['Repeat off','Repeat all','Repeat one'][rep]);rep===2?b.dataset.badge='1':delete b.dataset.badge};
+a.onplay=a.onpause=()=>{const p=!a.paused;$('#player').classList.toggle('playing',p);$('#ppi').setAttribute('href',p?'#i-pause':'#i-play');
+$('#pp').setAttribute('aria-label',p?'Pause':'Play');if('mediaSession'in navigator)navigator.mediaSession.playbackState=p?'playing':'paused'};
+a.onended=()=>{if(rep===2){a.currentTime=0;play()}else next(true)};
+a.onerror=()=>toast('This song could not be loaded');
+a.onloadedmetadata=()=>$('#dur').textContent=fmt(a.duration);
+a.ontimeupdate=()=>{const d=a.duration||0;$('#seek').value=d?a.currentTime/d*1000:0;$('#cur').textContent=fmt(a.currentTime);$('#seek').setAttribute('aria-valuetext',fmt(a.currentTime))};
+$('#seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/1000*a.duration};
+try{const v=localStorage.getItem('vol');if(v!==null)$('#vol').value=v}catch(e){}
+a.volume=+$('#vol').value;
+$('#vol').oninput=e=>{a.volume=+e.target.value;try{localStorage.setItem('vol',e.target.value)}catch(x){}};
+$('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;
+document.querySelector('meta[name=theme-color]').content=t==='light'?'#f5f5fb':'#0b0b12';try{localStorage.setItem('theme',t)}catch(e){}};
+document.addEventListener('keydown',e=>{const k=e.key,tg=e.target.tagName;if(e.ctrlKey||e.metaKey||e.altKey||tg==='INPUT')return;
+if(k===' '&&tg!=='BUTTON'){e.preventDefault();toggle()}else if(k==='ArrowRight')a.currentTime+=5;else if(k==='ArrowLeft')a.currentTime-=5;
+else if(k==='n')next(false);else if(k==='p')prev();else if(k==='m')a.muted=!a.muted});
+if('mediaSession'in navigator){const m=navigator.mediaSession;m.setActionHandler('play',play);m.setActionHandler('pause',()=>a.pause());
+m.setActionHandler('previoustrack',prev);m.setActionHandler('nexttrack',()=>next(false));m.setActionHandler('seekto',d=>{a.currentTime=d.seekTime})}
+fetch('tracks.json').then(r=>r.json()).then(d=>{tracks=d;const ol=$('#list');
+d.forEach((t,n)=>{const li=document.createElement('li'),b=document.createElement('button'),sw=document.createElement('span'),w=document.createElement('span'),h=document.createElement('b'),s=document.createElement('span');
+b.className='row';sw.className='sw';sw.style.background='linear-gradient(135deg,hsl('+t.hue+' 85% 58%),hsl('+(+t.hue+70)+' 85% 62%))';
+h.textContent=t.title;s.className='s';s.textContent=t.artist;w.append(h,s);b.append(sw,w);b.onclick=()=>load(n,true);li.append(b);ol.append(li)});
+load(0,false)}).catch(()=>toast('Could not load the playlist'));
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone)$('#install').hidden=false});
+addEventListener('appinstalled',()=>$('#install').hidden=true);
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('#install').hidden=false;
+$('#install').onclick=()=>{if(dp){dp.prompt();dp=null;$('#install').hidden=true}else toast('In Safari tap Share, then Add to Home Screen')};
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let rl;
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=1;location.reload()}});
+addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{const ask=w=>toast('Update available',()=>w.postMessage('skip'));
+if(r.waiting&&navigator.serviceWorker.controller)ask(r.waiting);
+r.addEventListener('updatefound',()=>{const w=r.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})})}).catch(()=>{}))}
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check the site files
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          json.load(open('manifest.webmanifest'))
+          tracks = json.load(open('tracks.json'))
+          missing = [t['src'] for t in tracks if not os.path.exists(t['src'])]
+          if missing:
+              sys.exit('ERROR: these songs are listed in tracks.json but were not found: ' + ', '.join(missing))
+          print('OK: manifest is valid and all', len(tracks), 'songs exist')
+          PY
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -r index.html 404.html sw.js manifest.webmanifest tracks.json favicon.svg icons music _site/
+          touch _site/.nojekyll
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

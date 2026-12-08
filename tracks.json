@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Midnight Drive",
+    "artist": "Pulse Originals (generated demo)",
+    "src": "music/midnight-drive.mp3",
+    "hue": 265
+  },
+  {
+    "title": "Golden Hour",
+    "artist": "Pulse Originals (generated demo)",
+    "src": "music/golden-hour.mp3",
+    "hue": 35
+  },
+  {
+    "title": "Neon Rain",
+    "artist": "Pulse Originals (generated demo)",
+    "src": "music/neon-rain.mp3",
+    "hue": 190
+  },
+  {
+    "title": "Slow Orbit",
+    "artist": "Pulse Originals (generated demo)",
+    "src": "music/slow-orbit.mp3",
+    "hue": 330
+  }
+]
